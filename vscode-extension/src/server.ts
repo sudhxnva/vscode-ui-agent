@@ -49,6 +49,32 @@ export class AgentServer {
             }
         });
 
+        this.app.get('/accessibility-tree', async (_req, res) => {
+            try {
+                // Return a simplified accessibility snapshot using VS Code's built-in
+                // information. Full Playwright-based tree requires an external process.
+                // This endpoint provides a lightweight alternative using what the
+                // extension API can access.
+                const editor = vscode.window.activeTextEditor;
+                const accessibilityInfo = {
+                    activeEditor: editor ? {
+                        fileName: editor.document.fileName,
+                        languageId: editor.document.languageId,
+                        lineCount: editor.document.lineCount,
+                        cursorLine: editor.selection.active.line,
+                        note: 'Full accessibility tree requires Playwright driver (playwright/src/vscodeDriver.ts)',
+                    } : null,
+                    visibleEditors: vscode.window.visibleTextEditors.map(e => ({
+                        fileName: e.document.fileName,
+                        languageId: e.document.languageId,
+                    })),
+                };
+                res.json(accessibilityInfo);
+            } catch (err) {
+                res.status(500).json({ error: String(err) });
+            }
+        });
+
         this.app.post('/execute', async (req: Request, res: Response) => {
             try {
                 if (!req.body || typeof req.body.command !== 'string') {
