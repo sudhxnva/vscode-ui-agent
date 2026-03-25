@@ -36,7 +36,7 @@
     "typescript": "^5.3.0"
   },
   "scripts": {
-    "build": "esbuild src/extension.ts --bundle --outfile=out/extension.js --external:vscode --platform=node --target=node18",
+    "build": "esbuild src/extension.ts --bundle --outfile=out/extension.js --external:vscode --external:express --external:ws --platform=node --target=node18",
     "watch": "npm run build -- --watch"
   }
 }

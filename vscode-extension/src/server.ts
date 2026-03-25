@@ -1,6 +1,6 @@
 import * as http from 'http';
 import * as vscode from 'vscode';
-import express, { Request, Response } from 'express';
+import express, { Request, Response, NextFunction } from 'express';
 import { WebSocketServer, WebSocket } from 'ws';
 import * as toolCatalog from './toolCatalog';
 import * as symbolProvider from './symbolProvider';
@@ -18,7 +18,7 @@ export class AgentServer {
         this.app.use(express.json());
 
         // CORS for all responses
-        this.app.use((_req: Request, res: Response, next) => {
+        this.app.use((_req: Request, res: Response, next: NextFunction) => {
             res.setHeader('Access-Control-Allow-Origin', '*');
             next();
         });
@@ -51,6 +51,10 @@ export class AgentServer {
 
         this.app.post('/execute', async (req: Request, res: Response) => {
             try {
+                if (!req.body || typeof req.body.command !== 'string') {
+                    res.status(400).json({ error: 'Invalid request: command (string) is required' });
+                    return;
+                }
                 const commandReq = req.body as CommandRequest;
                 const result = await executeCommand(commandReq);
                 res.json(result);
@@ -60,10 +64,10 @@ export class AgentServer {
         });
     }
 
-    start(port: number): void {
+    start(port: number): boolean {
         if (this.httpServer) {
             // Already running — no-op
-            return;
+            return false;
         }
 
         this.httpServer = http.createServer(this.app);
@@ -71,7 +75,9 @@ export class AgentServer {
         this.wss = new WebSocketServer({ server: this.httpServer });
         this.wss.on('connection', (ws: WebSocket) => {
             this.clients.add(ws);
-            ws.on('close', () => {
+            ws.on('close', () => this.clients.delete(ws));
+            ws.on('error', (err) => {
+                console.error('[vscode-ui-agent] WebSocket error:', err);
                 this.clients.delete(ws);
             });
         });
@@ -79,19 +85,19 @@ export class AgentServer {
         this.httpServer.listen(port, () => {
             console.log(`[vscode-ui-agent] HTTP server listening on port ${port}`);
         });
+        return true;
     }
 
     stop(): void {
-        for (const client of this.clients) {
-            client.terminate();
+        if (this.httpServer) {
+            this.httpServer.close();
+            this.httpServer = undefined;
+        }
+        if (this.wss) {
+            this.wss.close();
+            this.wss = undefined;
         }
         this.clients.clear();
-
-        this.wss?.close();
-        this.wss = undefined;
-
-        this.httpServer?.close();
-        this.httpServer = undefined;
     }
 
     broadcast(msg: object): void {

@@ -9,8 +9,12 @@ export function activate(context: vscode.ExtensionContext): void {
 
     context.subscriptions.push(
         vscode.commands.registerCommand('vscodeUiAgent.startServer', () => {
-            server?.start(3000);
-            vscode.window.showInformationMessage('UI Agent server started on port 3000');
+            const started = server?.start(3000);
+            if (started) {
+                vscode.window.showInformationMessage('UI Agent server started on port 3000');
+            } else {
+                vscode.window.showInformationMessage('UI Agent server is already running');
+            }
         }),
         vscode.commands.registerCommand('vscodeUiAgent.stopServer', () => {
             server?.stop();
