@@ -97,22 +97,12 @@ class ExecutorAgent:
         logger.info("ExecutorAgent: executing step %d/%d — %s",
                    idx + 1, len(steps), step["description"])
 
-        # Special handling for step 2 (cursor positioning):
-        # Instead of findInFiles (which opens a panel), use the symbol provider
-        # to find the target symbol's location and jump to it.
-        if step["command"] == "workbench.action.findInFiles":
-            # Use a Go-to-definition style cursor jump instead
-            req = CommandRequest(
-                command="revealLine",
-                args=[{"lineNumber": 0, "at": "center"}],  # placeholder — executor finds real line
-            )
-        else:
-            req = CommandRequest(
-                command=step["command"],
-                args=step["args"],
-                input_text=None,
-                wait_for_dialog=(step["command"] == "editor.action.rename"),
-            )
+        req = CommandRequest(
+            command=step["command"],
+            args=step["args"],
+            input_text=None,
+            wait_for_dialog=(step["command"] == "editor.action.rename"),
+        )
 
         try:
             result = await self.client.execute_command(req)
@@ -207,7 +197,7 @@ Did the step likely succeed? Answer with just "yes" or "no" and one sentence exp
 
         if state.get("error"):
             logger.error("ExecutorAgent: step %d permanently failed, stopping", idx + 1)
-            return {**state, "success": False}
+            return {**state, "success": False}  # error is preserved from verify_step in state
 
         next_idx = idx + 1
         if next_idx >= len(steps):

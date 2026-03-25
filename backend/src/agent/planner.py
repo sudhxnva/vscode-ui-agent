@@ -109,11 +109,9 @@ class PlannerAgent:
             {
                 "step_id": 2,
                 "description": f"Position cursor on symbol '{target}'",
-                "command": "workbench.action.findInFiles",
-                "args": [],
+                "command": "__position__",
+                "args": [target],  # symbol name passed to extension for lookup
                 "expected_outcome": f"Cursor is positioned on '{target}'",
-                # Note: actual cursor positioning will be handled by the executor
-                # using the symbolProvider to find the symbol's location
             },
             {
                 "step_id": 3,
@@ -146,7 +144,7 @@ class PlannerAgent:
         catalog_ids = {t["id"] for t in state["catalog"].get("tools", [])}
 
         # Always-available VSCode built-in commands (not in catalog but always present)
-        builtin_commands = {"vscode.open", "workbench.action.findInFiles", "__type__", "acceptRenameInputWithPreview"}
+        builtin_commands = {"vscode.open", "__position__", "__type__", "acceptRenameInputWithPreview"}
 
         invalid_steps = []
         for step in state["steps"]:
