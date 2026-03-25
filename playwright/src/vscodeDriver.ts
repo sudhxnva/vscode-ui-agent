@@ -10,13 +10,12 @@
  */
 import { _electron as electron, ElectronApplication, Page } from 'playwright';
 import * as fs from 'fs';
-import { A11yNode } from './accessibilityTree';
-import { flattenA11yTree, findNodeByName } from './accessibilityTree';
+import * as path from 'path';
+import { A11yNode, flattenA11yTree, findNodeByName } from './accessibilityTree';
 
 export interface VSCodeDriverOptions {
     workspacePath: string;
     vscodePath?: string;   // Path to 'code' executable; auto-detected if omitted
-    headless?: boolean;
 }
 
 export class VSCodeDriver {
@@ -65,7 +64,7 @@ export class VSCodeDriver {
         }
         const buffer = await this.page.screenshot({ fullPage: true });
         if (outputPath) {
-            fs.writeFileSync(outputPath, buffer);
+            await fs.promises.writeFile(outputPath, buffer);
             console.log(`[VSCodeDriver] Screenshot saved to ${outputPath}`);
         }
         return buffer;
@@ -107,8 +106,8 @@ function parseAriaSnapshot(yaml: string): A11yNode {
         if (!trimmed) continue;
         const indent = line.search(/\S/);
 
-        // Parse "role" or role "name" or role "name" [value]
-        const match = trimmed.match(/^(\w[\w-]*)(?:\s+"([^"]*)")?(?:\s+(.*))?$/);
+        // Parse "role" or role "name" or role "name" [value], with optional trailing colon for container roles
+        const match = trimmed.match(/^(\w[\w-]*):?(?:\s+"([^"]*)")?(?:\s+(.*))?$/);
         const role = match?.[1] ?? 'generic';
         const name = match?.[2] ?? '';
         const value = match?.[3] ? match[3].trim() : undefined;
@@ -135,17 +134,19 @@ function detectVSCodePath(): string {
     const candidates = process.platform === 'darwin'
         ? [
             '/Applications/Visual Studio Code.app/Contents/MacOS/Electron',
-            '/usr/local/bin/code',
+            // Homebrew cask installs to same location
           ]
         : process.platform === 'win32'
         ? [
             'C:\\Program Files\\Microsoft VS Code\\Code.exe',
-            'C:\\Users\\' + process.env.USERNAME + '\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe',
-          ]
+            process.env.LOCALAPPDATA
+                ? path.join(process.env.LOCALAPPDATA, 'Programs', 'Microsoft VS Code', 'Code.exe')
+                : '',
+          ].filter(Boolean)
         : [
-            '/usr/bin/code',
-            '/usr/local/bin/code',
-            '/snap/bin/code',
+            '/usr/share/code/code',          // apt/rpm install
+            '/snap/bin/code',                // snap install
+            '/usr/lib/code/code',            // alternative
           ];
 
     for (const p of candidates) {

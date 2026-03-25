@@ -2,7 +2,7 @@
   "name": "vscode-playwright-driver",
   "version": "0.1.0",
   "dependencies": {
-    "playwright": "^1.41.0"
+    "playwright": "^1.46.0"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

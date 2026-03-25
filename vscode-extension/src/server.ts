@@ -57,12 +57,14 @@ export class AgentServer {
                 // extension API can access.
                 const editor = vscode.window.activeTextEditor;
                 const accessibilityInfo = {
+                    source: 'extension-api',
+                    type: 'editor-metadata',
+                    note: 'Full ARIA accessibility tree requires the Playwright driver (playwright/src/vscodeDriver.ts)',
                     activeEditor: editor ? {
                         fileName: editor.document.fileName,
                         languageId: editor.document.languageId,
                         lineCount: editor.document.lineCount,
                         cursorLine: editor.selection.active.line,
-                        note: 'Full accessibility tree requires Playwright driver (playwright/src/vscodeDriver.ts)',
                     } : null,
                     visibleEditors: vscode.window.visibleTextEditors.map(e => ({
                         fileName: e.document.fileName,
