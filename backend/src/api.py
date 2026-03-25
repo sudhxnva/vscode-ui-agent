@@ -13,9 +13,11 @@ from fastapi import FastAPI, HTTPException, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 
-from .models import ToolCatalog, RenameTask, Plan
+from .models import ToolCatalog, RenameTask, Plan, ExecutionResult
 from .vscode_client import VSCodeClient
 from .agent.discovery import DiscoveryAgent
+from .agent.planner import PlannerAgent
+from .agent.executor import ExecutorAgent
 
 logger = logging.getLogger(__name__)
 
@@ -90,15 +92,34 @@ async def get_tools():
     return _tool_catalog
 
 
-# Placeholder stubs — will be filled in Phase 3b
-@app.post("/plan")
+@app.post("/plan", response_model=Plan)
 async def plan(task: RenameTask):
-    raise HTTPException(status_code=501, detail="PlannerAgent not yet implemented — coming in Phase 3b")
+    """Run the PlannerAgent to create an execution plan for a rename task."""
+    if _tool_catalog is None:
+        raise HTTPException(
+            status_code=400,
+            detail="No tools discovered yet — call POST /discover first"
+        )
+    agent = PlannerAgent(catalog=_tool_catalog)
+    try:
+        result = await agent.run(task)
+        return result
+    except Exception as e:
+        logger.error("Planning failed: %s", e)
+        raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.post("/execute")
+@app.post("/execute", response_model=ExecutionResult)
 async def execute(plan_data: Plan):
-    raise HTTPException(status_code=501, detail="ExecutorAgent not yet implemented — coming in Phase 3b")
+    """Run the ExecutorAgent to execute a plan step by step."""
+    client = get_vscode_client()
+    agent = ExecutorAgent(client=client)
+    try:
+        result = await agent.run(plan_data)
+        return result
+    except Exception as e:
+        logger.error("Execution failed: %s", e)
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @app.websocket("/ws")
