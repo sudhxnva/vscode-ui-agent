@@ -1,7 +1,18 @@
+export interface SymbolInfo {
+    name: string;
+    kind: number;       // maps to vscode.SymbolKind enum values
+    detail?: string;
+    range: {
+        start: { line: number; character: number };
+        end: { line: number; character: number };
+    };
+    children?: SymbolInfo[];
+}
+
 export interface ToolEntry {
     id: string;               // e.g. "editor.action.rename"
     label: string;            // e.g. "Rename Symbol"
-    category: string;         // "refactor" | "editor" | "workbench" | "other"
+    category: "refactor" | "editor" | "workbench" | "other";
     keybinding?: string;      // e.g. "F2"
     requiresSelection: boolean;
     source: "vscode-api" | "playwright";
@@ -18,8 +29,8 @@ export interface EditorState {
     languageId: string;
     cursorPosition: { line: number; character: number };
     selectedText: string | null;
-    symbolAtCursor: object | null;
-    allSymbols: object[];
+    symbolAtCursor: SymbolInfo | null;
+    allSymbols: SymbolInfo[];
 }
 
 export interface CommandRequest {

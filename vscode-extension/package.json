@@ -3,6 +3,7 @@
   "displayName": "VSCode UI Agent",
   "description": "Agent driver layer for GUI-grounded tool discovery (research prototype)",
   "version": "0.1.0",
+  "publisher": "research-prototype",
   "engines": {
     "vscode": "^1.85.0"
   },

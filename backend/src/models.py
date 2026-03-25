@@ -1,12 +1,33 @@
 from datetime import datetime
-from typing import Optional, Literal
+from typing import Optional, Literal, Any
 from pydantic import BaseModel
+
+
+class CursorPosition(BaseModel):
+    line: int
+    character: int
+
+
+class SymbolRange(BaseModel):
+    start: CursorPosition
+    end: CursorPosition
+
+
+class SymbolInfo(BaseModel):
+    name: str
+    kind: int
+    detail: Optional[str] = None
+    range: SymbolRange
+    children: list["SymbolInfo"] = []
+
+
+SymbolInfo.model_rebuild()
 
 
 class ToolEntry(BaseModel):
     id: str
     label: str
-    category: str
+    category: Literal["refactor", "editor", "workbench", "other"]
     keybinding: Optional[str] = None
     requires_selection: bool
     source: Literal["vscode-api", "playwright"]
@@ -21,22 +42,22 @@ class ToolCatalog(BaseModel):
 class EditorState(BaseModel):
     active_file: str
     language_id: str
-    cursor_position: dict  # {line: int, character: int}
+    cursor_position: CursorPosition
     selected_text: Optional[str] = None
-    symbol_at_cursor: Optional[dict] = None
-    all_symbols: list[dict] = []
+    symbol_at_cursor: Optional[SymbolInfo] = None
+    all_symbols: list[SymbolInfo] = []
 
 
 class CommandRequest(BaseModel):
     command: str
-    args: list = []
+    args: list[object] = []
     input_text: Optional[str] = None
     wait_for_dialog: bool = False
 
 
 class CommandResult(BaseModel):
     success: bool
-    output: Optional[object] = None
+    output: Optional[Any] = None
     error: Optional[str] = None
     new_state: Optional[EditorState] = None
 
@@ -51,7 +72,7 @@ class PlanStep(BaseModel):
     step_id: int
     description: str
     command: str
-    args: list = []
+    args: list[object] = []
     expected_outcome: str
 
 
