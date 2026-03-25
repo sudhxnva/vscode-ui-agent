@@ -13,7 +13,7 @@ from fastapi import FastAPI, HTTPException, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
 
-from .models import ToolCatalog, RenameTask, Plan, ExecutionResult
+from .models import ToolCatalog, RenameTask, Plan
 from .vscode_client import VSCodeClient
 from .agent.discovery import DiscoveryAgent
 

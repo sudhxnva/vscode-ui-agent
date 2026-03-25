@@ -24,6 +24,8 @@ from ..vscode_client import VSCodeClient
 
 logger = logging.getLogger(__name__)
 
+_LLM_BATCH_SIZE = 50
+
 
 class DiscoveryState(TypedDict):
     """State flowing through the DiscoveryAgent graph."""
@@ -33,6 +35,7 @@ class DiscoveryState(TypedDict):
     filtered: list[dict]                  # After deduplication/cleanup
     catalog: Optional[ToolCatalog]        # Final output
     error: Optional[str]                  # Set if something goes wrong
+    vscode_version: str                   # VSCode version from catalog
 
 
 class DiscoveryAgent:
@@ -72,7 +75,7 @@ class DiscoveryAgent:
             catalog = await self.client.get_tools()
             raw = [t.model_dump() for t in catalog.tools]
             logger.info("DiscoveryAgent: fetched %d commands from extension", len(raw))
-            return {**state, "raw_tools": raw}
+            return {**state, "raw_tools": raw, "vscode_version": catalog.vscode_version}
         except Exception as e:
             logger.error("DiscoveryAgent: failed to fetch tools: %s", e)
             return {**state, "raw_tools": [], "error": str(e)}
@@ -84,21 +87,21 @@ class DiscoveryAgent:
 
         logger.info("DiscoveryAgent: categorizing %d commands with LLM", len(state["raw_tools"]))
 
-        # Send the command IDs to the LLM for classification
-        command_ids = [t["id"] for t in state["raw_tools"]]
-        # Batch into groups of 50 to stay within context limits
-        batches = [command_ids[i:i+50] for i in range(0, len(command_ids), 50)]
+        # Send the command IDs and labels to the LLM for classification
+        command_items = [{"id": t["id"], "label": t["label"]} for t in state["raw_tools"]]
+        # Batch into groups to stay within context limits
+        batches = [command_items[i:i+_LLM_BATCH_SIZE] for i in range(0, len(command_items), _LLM_BATCH_SIZE)]
 
         categorized_map: dict[str, dict] = {}
         for batch in batches:
             prompt = f"""You are analyzing VSCode command IDs to identify refactoring tools.
 
 For each command, provide:
-1. A human-readable label (e.g. "editor.action.rename" → "Rename Symbol")
+1. A better human-readable label if you can improve it (or keep the provided one)
 2. The category: "refactor", "editor", "workbench", or "other"
 3. Whether it requires a text selection to work (true/false)
 
-Commands to classify:
+Commands to classify (id + current label):
 {json.dumps(batch, indent=2)}
 
 Respond with a JSON object mapping command ID to {{label, category, requiresSelection}}.
@@ -182,11 +185,11 @@ Focus especially on: rename, extract, inline, move, refactor, change signature c
             if cmd_id in seen_ids:
                 continue
             # Skip likely internal/debug commands
-            if any(skip in cmd_id for skip in [
-                "workbench.action.debug",
-                "workbench.action.terminal",
-                "_",  # convention: leading underscore = internal
-            ]):
+            if (
+                "workbench.action.debug" in cmd_id or
+                "workbench.action.terminal" in cmd_id or
+                cmd_id.startswith("_")  # leading underscore = internal convention
+            ):
                 continue
             seen_ids.add(cmd_id)
             filtered.append(tool)
@@ -227,11 +230,7 @@ Focus especially on: rename, extract, inline, move, refactor, change signature c
                 source=t.get("source", "vscode-api"),
             ))
 
-        try:
-            health = await self.client.health()
-            vscode_version = health.get("vscodeVersion", "unknown")
-        except Exception:
-            vscode_version = "unknown"
+        vscode_version = state.get("vscode_version", "unknown")
 
         catalog = ToolCatalog(
             tools=tools,

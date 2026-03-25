@@ -43,15 +43,3 @@ class VSCodeClient:
 
     async def close(self) -> None:
         await self._client.aclose()
-
-
-# Module-level singleton for convenience
-_default_client: Optional[VSCodeClient] = None
-
-
-def get_client(base_url: str = "http://localhost:3000") -> VSCodeClient:
-    """Get or create the default VSCode client."""
-    global _default_client
-    if _default_client is None:
-        _default_client = VSCodeClient(base_url)
-    return _default_client
