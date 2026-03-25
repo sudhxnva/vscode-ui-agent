@@ -10,10 +10,12 @@ export function activate(context: vscode.ExtensionContext): void {
     context.subscriptions.push(
         vscode.commands.registerCommand('vscodeUiAgent.startServer', () => {
             const started = server?.start(3000);
-            if (started) {
+            if (started === true) {
                 vscode.window.showInformationMessage('UI Agent server started on port 3000');
-            } else {
+            } else if (started === false) {
                 vscode.window.showInformationMessage('UI Agent server is already running');
+            } else {
+                vscode.window.showErrorMessage('UI Agent server could not be started');
             }
         }),
         vscode.commands.registerCommand('vscodeUiAgent.stopServer', () => {

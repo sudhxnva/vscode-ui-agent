@@ -89,15 +89,21 @@ export class AgentServer {
     }
 
     stop(): void {
-        if (this.httpServer) {
-            this.httpServer.close();
-            this.httpServer = undefined;
+        // Terminate open WebSocket connections first
+        for (const client of this.clients) {
+            client.terminate();
         }
+        this.clients.clear();
+
         if (this.wss) {
             this.wss.close();
             this.wss = undefined;
         }
-        this.clients.clear();
+
+        if (this.httpServer) {
+            this.httpServer.close();
+            this.httpServer = undefined;
+        }
     }
 
     broadcast(msg: object): void {
