@@ -1,0 +1,24 @@
+# Worktrees
+.worktrees/
+
+# VSCode Extension
+vscode-extension/out/
+vscode-extension/node_modules/
+
+# Python
+backend/__pycache__/
+backend/.venv/
+backend/src/__pycache__/
+backend/src/agent/__pycache__/
+**/__pycache__/
+*.pyc
+.env
+
+# Playwright
+playwright/node_modules/
+playwright/test-results/
+playwright/screenshots/
+
+# General
+.DS_Store
+*.log
